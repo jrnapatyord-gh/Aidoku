@@ -1,0 +1,17 @@
+name: Translate tests
+
+on: [push, workflow_dispatch]
+
+jobs:
+  test:
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v7
+      - name: Run TranslationClientTests
+        run: |
+          DEVICE=$(xcrun simctl list devices available | grep -m1 -oE 'iPhone [^(]+' | sed 's/ *$//')
+          echo "Using simulator: $DEVICE"
+          xcodebuild test -scheme "Aidoku" -destination "platform=iOS Simulator,name=$DEVICE" \
+            -only-testing:AidokuTests/TranslationClientTests \
+            -skipPackagePluginValidation -skipMacroValidation \
+            CODE_SIGNING_ALLOWED=NO
