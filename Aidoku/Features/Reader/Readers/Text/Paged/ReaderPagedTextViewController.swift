@@ -53,6 +53,7 @@ class ReaderPagedTextViewController: BaseObservingViewController {
     /// Tracks the requested start page (from reading history) so `repaginate()` can
     /// restore the correct position after the initial pagination completes.
     private var pendingStartPage: Int?
+    private var pendingTranslationPosition: (offset: Int, length: Int)?
     private var translation: (chapterKey: String, text: String)?
 
     // Double page support
@@ -280,7 +281,15 @@ class ReaderPagedTextViewController: BaseObservingViewController {
 
         // Determine which page to show
         let targetIndex: Int
-        if let pending = pendingStartPage {
+        if let position = pendingTranslationPosition {
+            pendingTranslationPosition = nil
+            targetIndex = TranslationPagePosition.targetIndex(
+                currentOffset: position.offset,
+                oldLength: position.length,
+                newPages: pages.map(\.range)
+            )
+            currentCharacterOffset = pages[targetIndex].range.location
+        } else if let pending = pendingStartPage {
             pendingStartPage = nil  // Clear after using
 
             // If pending <= 0, this chapter is completed or has no history - start from beginning
@@ -515,6 +524,7 @@ class ReaderPagedTextViewController: BaseObservingViewController {
     func loadChapter(_ chapter: AidokuRunner.Chapter, startPage: Int = 0) async {
         isLoadingChapter = true
         hasPaginated = false
+        pendingTranslationPosition = nil
         self.chapter = chapter
 
         await viewModel.loadPages(chapter: chapter)
@@ -831,9 +841,11 @@ extension ReaderPagedTextViewController: TranslatableTextReader {
 
     func setTranslation(_ text: String?, chapterKey: String) {
         guard chapter?.key == chapterKey else { return }
+        let oldLength = pages.last.map { NSMaxRange($0.range) } ?? 0
+        let oldOffset = pages.indices.contains(currentPageIndex)
+            ? pages[currentPageIndex].range.location : currentCharacterOffset
+        pendingTranslationPosition = (oldOffset, oldLength)
         translation = text.map { (chapterKey, $0) }
-        // character offsets don't map between languages, so restart at the top
-        currentCharacterOffset = 0
         repaginate()
     }
 }
