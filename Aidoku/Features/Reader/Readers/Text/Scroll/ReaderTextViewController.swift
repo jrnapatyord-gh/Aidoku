@@ -29,6 +29,8 @@ class ReaderTextViewController: BaseViewController {
 
     /// All loaded chapter sections in scroll order (top to bottom).
     private var sections: [ChapterSection] = []
+    /// Translated text by chapter key; replaces that chapter's pages when set.
+    private var translations: [String: String] = [:]
 
     /// The chapter currently being read (based on scroll position).
     private var chapter: AidokuRunner.Chapter?
@@ -176,7 +178,7 @@ class ReaderTextViewController: BaseViewController {
     private func refreshTextViews() {
         for section in sections {
             for (index, hc) in section.hostingControllers.enumerated() {
-                let page = section.pages[safe: index]
+                let page = displayPage(in: section, at: index)
                 hc.rootView = ReaderTextView(
                     source: viewModel.source, page: page,
                     fontFamily: currentFontFamily, fontSize: currentFontSize,
@@ -186,6 +188,17 @@ class ReaderTextViewController: BaseViewController {
                 hc.view.invalidateIntrinsicContentSize()
             }
         }
+    }
+
+    /// With a translation, the first view shows the whole translated chapter and the rest are empty.
+    private func displayPage(in section: ChapterSection, at index: Int) -> Page? {
+        guard let translated = translations[section.chapter.key] else {
+            return section.pages[safe: index]
+        }
+        guard index == 0, var page = section.pages.first else { return nil }
+        page.text = translated
+        page.zipURL = nil
+        return page
     }
 
     // MARK: - Configure
@@ -899,5 +912,22 @@ extension ReaderTextViewController: UIScrollViewDelegate {
                 appendNextChapter()
             }
         }
+    }
+}
+
+// MARK: - Translation
+extension ReaderTextViewController: TranslatableTextReader {
+    func originalText(chapterKey: String) -> String? {
+        sections.first { $0.chapter.key == chapterKey }.flatMap { Self.joinedText($0.pages) }
+    }
+
+    func isShowingTranslation(chapterKey: String) -> Bool {
+        translations[chapterKey] != nil
+    }
+
+    func setTranslation(_ text: String?, chapterKey: String) {
+        translations[chapterKey] = text
+        refreshTextViews()
+        view.layoutIfNeeded()
     }
 }

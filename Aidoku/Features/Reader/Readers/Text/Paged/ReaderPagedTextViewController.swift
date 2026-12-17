@@ -53,6 +53,7 @@ class ReaderPagedTextViewController: BaseObservingViewController {
     /// Tracks the requested start page (from reading history) so `repaginate()` can
     /// restore the correct position after the initial pagination completes.
     private var pendingStartPage: Int?
+    private var translation: (chapterKey: String, text: String)?
 
     // Double page support
     private var usesDoublePages = false
@@ -343,6 +344,9 @@ class ReaderPagedTextViewController: BaseObservingViewController {
     }
 
     private func getCurrentText() -> String? {
+        if let translation, translation.chapterKey == chapter?.key {
+            return translation.text
+        }
         guard let page = viewModel.pages.first else {
             return nil
         }
@@ -811,5 +815,25 @@ extension ReaderPagedTextViewController: UIPageViewControllerDataSource {
             return doublePage.leftPage.id
         }
         return currentPageIndex
+    }
+}
+
+// MARK: - Translation
+extension ReaderPagedTextViewController: TranslatableTextReader {
+    func originalText(chapterKey: String) -> String? {
+        guard chapter?.key == chapterKey else { return nil }
+        return Self.joinedText(viewModel.pages)
+    }
+
+    func isShowingTranslation(chapterKey: String) -> Bool {
+        translation?.chapterKey == chapterKey
+    }
+
+    func setTranslation(_ text: String?, chapterKey: String) {
+        guard chapter?.key == chapterKey else { return }
+        translation = text.map { (chapterKey, $0) }
+        // character offsets don't map between languages, so restart at the top
+        currentCharacterOffset = 0
+        repaginate()
     }
 }

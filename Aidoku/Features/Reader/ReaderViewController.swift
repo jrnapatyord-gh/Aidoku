@@ -69,6 +69,13 @@ class ReaderViewController: BaseObservingViewController {
     }
 
     private lazy var activityIndicator = UIActivityIndicatorView(style: .medium)
+    lazy var translateButton = UIBarButtonItem(
+        image: UIImage(systemName: "character.bubble"),
+        style: .plain,
+        target: self,
+        action: #selector(toggleTranslation)
+    )
+    var translationTask: Task<Void, Never>?
     private lazy var toolbarView = ReaderToolbarView()
     private var toolbarViewWidthConstraint: NSLayoutConstraint?
 
@@ -207,6 +214,7 @@ class ReaderViewController: BaseObservingViewController {
         moreButton.isEnabled = chapter.url != nil
         navigationItem.rightBarButtonItems = [
             moreButton,
+            translateButton,
             UIBarButtonItem(
                 image: UIImage(systemName: "textformat.size"),
                 style: .plain,
@@ -784,6 +792,7 @@ extension ReaderViewController {
             add(child: pageController, below: descriptionButtonController.view)
         }
         reader?.readingMode = readingMode
+        updateTranslateButton()
         configureDictionaryOverlayInteractionMode()
         configureDictionaryOverlayTapHandler()
         updateAutoScrollButton()
@@ -1064,6 +1073,7 @@ extension ReaderViewController: @MainActor ReaderHoldingDelegate {
         configureDictionaryLookupGesture()
         configureDictionaryOverlayInteractionMode()
         loadNavbarTitle()
+        updateTranslateButton()
     }
 
     func setCurrentPage(_ page: Int, position: Double? = nil) {

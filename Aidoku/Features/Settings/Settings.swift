@@ -842,6 +842,35 @@ extension Settings {
 
     private static let advancedSettings: [Setting] = [
         .init(
+            title: "แปลภาษา (novel-translator)",
+            value: .group(.init(
+                footer: "เซิร์ฟเวอร์แปลนิยายเป็นภาษาไทย เช่น http://100.x.x.x:8095",
+                items: [
+                    .init(
+                        key: TranslationClient.serverKey,
+                        title: "URL เซิร์ฟเวอร์",
+                        value: .text(.init(
+                            placeholder: "http://127.0.0.1:8095",
+                            autocapitalizationType: 0,
+                            keyboardType: 3,
+                            returnKeyType: 9,
+                            autocorrectionDisabled: true
+                        ))
+                    ),
+                    .init(
+                        key: TranslationClient.tokenKey,
+                        title: "Token",
+                        value: .text(.init(
+                            autocapitalizationType: 0,
+                            returnKeyType: 9,
+                            autocorrectionDisabled: true,
+                            secure: true
+                        ))
+                    )
+                ]
+            ))
+        ),
+        .init(
             title: NSLocalizedString("LOGGING"),
             value: .group(.init(items: [
                 .init(
