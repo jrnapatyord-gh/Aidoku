@@ -4,9 +4,11 @@ on: [push, workflow_dispatch]
 
 jobs:
   test:
-    runs-on: xcode-27
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v7
+      - name: Show Xcode version
+        run: xcodebuild -version
       - name: Run translation tests
         run: |
           DEVICE=$(xcrun simctl list devices available | grep -m1 -oE 'iPhone [^(]+' | sed 's/ *$//')
